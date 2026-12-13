@@ -3,12 +3,11 @@ Asset Risk Report
 Reads a vulnerability-scan export (CSV), validates it, scores each asset
 (open vulns x average CVSS), and writes a plain-text risk report.
 """
-import csv
 
 
 # ---------------------------------------------------------------------------
-# main(): retry loop. Keeps asking for file names until a report is written.
-# Must catch FileNotFoundError, ValueError, and RuntimeError (as error).
+# main(): ask for file names, run the pipeline, and retry on any error
+# until a report is written.
 # ---------------------------------------------------------------------------
 def main():
     done = False
@@ -32,10 +31,8 @@ def main():
             print("Error:", e)
 
 
-
 # ---------------------------------------------------------------------------
-# read_file(): open the file, hand it to read_data(), ALWAYS close it.
-# open() goes BEFORE the try (if open fails there is nothing to close).
+# read_file(): open the file, hand it to read_data(), and always close it.
 # ---------------------------------------------------------------------------
 def read_file(filename):
     infile = open(filename, "r")
@@ -45,19 +42,9 @@ def read_file(filename):
         infile.close()
 
 
-
 # ---------------------------------------------------------------------------
-# read_data(): parse an already-open file object.
-# Returns three parallel lists: names (str), vulns (int), cvss (float).
-#
-# Raise exactly:
-#   RuntimeError("File is empty.")              -> header line is empty
-#   ValueError("Line format incorrect.")         -> line does not have 3 fields
-#   ValueError("Negative values are not allowed.") -> vulns < 0 or cvss < 0
-#   ValueError("CVSS must be between 0 and 10.")   -> cvss > 10
-#   RuntimeError("No valid scan data.")          -> zero data lines after header
-# Non-numeric vulns/cvss: let int()/float() raise ValueError on their own.
-# Skip lines that are blank or start with "#".
+# read_data(): parse rows into 3 parallel lists (names, vuln counts, CVSS).
+# ValueError for a bad row; RuntimeError for an empty or data-less file.
 # ---------------------------------------------------------------------------
 def read_data(infile):
     header = infile.readline().strip()
@@ -95,11 +82,9 @@ def read_data(infile):
     return names, vulns, cvss
 
 
-
 # ---------------------------------------------------------------------------
-# calculate_risk(): accumulator + running max (the loop from the exam's main()).
-# risk for one asset = vulns[i] * cvss[i]
-# Returns (total_risk, highest_asset). Ties: the FIRST asset keeps the title.
+# calculate_risk(): running total and running max of risk (vulns x CVSS).
+# Returns the total and the name of the highest-risk asset.
 # ---------------------------------------------------------------------------
 def calculate_risk(names, vulns, cvss):
     total_risk = 0.0
@@ -112,16 +97,11 @@ def calculate_risk(names, vulns, cvss):
             highest_risk = risk
             top_name = names[i]
     return total_risk, top_name
+
+
 # ---------------------------------------------------------------------------
-# write_report(): write the report with open() + try/finally.
-# Exact format (dashes line is 17 dashes):
-#   Asset Risk Report
-#   -----------------
-#   web-01: 4 vuln(s) at 6.50 avg CVSS
-#   ...one line per asset...
-#   -----------------
-#   Total risk score: 74.80
-#   Highest-risk asset: db-01
+# write_report(): one line per asset (CVSS to 2 decimals), then the total
+# and the top asset. The file is always closed.
 # ---------------------------------------------------------------------------
 def write_report(filename, names, vulns, cvss, total_risk, highest_risk):
     outfile = open(filename, "w")
@@ -136,8 +116,7 @@ def write_report(filename, names, vulns, cvss, total_risk, highest_risk):
 
 
 # ---------------------------------------------------------------------------
-# Entry point. (The exam file calls main() bare; the guard stops it running
-# when the tests import this file.)
+# Entry point (guarded so the tests can import this file).
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
     main()
