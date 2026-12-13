@@ -53,7 +53,7 @@ class TestReadData(unittest.TestCase):
             self.parse(HEADER + "web-02,abc,5.0\n")
 
     def test_float_vuln_count_raises_value(self):
-        # int("2.0") fails -- a classic exam trap
+        # int("2.0") fails -- vuln counts must be whole numbers
         with self.assertRaises(ValueError):
             self.parse(HEADER + "web-02,2.0,5.0\n")
 
