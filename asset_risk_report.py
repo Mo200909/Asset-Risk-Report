@@ -1,13 +1,7 @@
 """
 Asset Risk Report
-Reads a vulnerability-scan export (CSV), validates it, scores each asset,
-and writes a plain-text risk report. Mirrors the IST 140 final-review
-Part 1 program (inventory.py) with a security dataset.
-
-Rules for this file:
-- Do NOT use `with open()` in this project. Use open() + try/finally (exam pattern).
-- Do NOT add imports.
-- Replace every `raise NotImplementedError` with your code.
+Reads a vulnerability-scan export (CSV), validates it, scores each asset
+(open vulns x average CVSS), and writes a plain-text risk report.
 """
 import csv
 
