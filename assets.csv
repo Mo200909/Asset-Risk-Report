@@ -1,0 +1,7 @@
+asset,open_vulns,avg_cvss
+# Weekly vulnerability scan export
+web-01,4,6.5
+db-01,3,9.8
+mail-01,1,5.0
+
+vpn-01,2,7.2
